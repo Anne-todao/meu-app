@@ -32,12 +32,23 @@ export default function Cadastrar({ onCadastrar, onVoltar }) {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
+
+
       <View style={styles.card}>
         <Text style={styles.titulo}>Criar conta</Text>
         <Text style={styles.subtitulo}>Cadastre seus dados de acesso</Text>
 
+
+      <View style={cadCima}>
+
+        <View style={styles.NomeEmail}>
         <Text style={styles.label}>Nome</Text>
-        <TextInput value={nome} onChangeText={setNome} placeholder="Seu nome" style={styles.input} />
+        <TextInput 
+        value={nome} 
+        onChangeText={setNome} 
+        placeholder="Seu nome" 
+        style={styles.input}
+         />
 
         <Text style={styles.label}>E-mail</Text>
         <TextInput
@@ -48,15 +59,127 @@ export default function Cadastrar({ onCadastrar, onVoltar }) {
           keyboardType="email-address"
           style={styles.input}
         />
+        </View>
 
-        <Text style={styles.label}>Senha</Text>
+      <View style={styles.CpfWhatsapp}>
+        <Text style={styles.label}>CPF</Text>
+        <TextInput
+          value={cpf}
+          onChangeText={setCpf}
+          placeholder="000.000.000-00"
+          autoCapitalize="none"
+          keyboardType="numeric"
+          style={styles.input}
+        />
+
+        <Text style={styles.label}>WhatsApp</Text>
+        <TextInput
+          value={whatsapp}
+          onChangeText={setWhatsapp}
+          placeholder="(00) 00000-0000"
+          autoCapitalize="none"
+          keyboardType="phone-pad"
+          style={styles.input}
+        />
+        </View>
+        </View>
+
+      <Card style={styles.Endereco}>
+        <Text style={styles.Titulo}>Endereço pelo CEP</Text>
+
+        <View style={styles.Cep}>
+        <Text style={styles.label}>CEP</Text>
+        <TextInput
+          value={cep}
+          onChangeText={setCep}
+          placeholder="00000-000"
+          autoCapitalize="none"
+          keyboardType="numeric"
+          style={styles.input}
+        />
+
+        <Pressable style={styles.botaoCep} onPress={buscarCep}>
+          <Text style={styles.botaoCepTexto}>Buscar</Text>
+        </Pressable>
+
+        <Text style={styles.Buscar}>Digite os 8 dígitos do CEP para preencher</Text>
+        </View>
+
+        <View style={styles.EnderecoInputs}>
+
+          <View style={styles.RuaNumero}>
+        <Text style={styles.label}>Rua/Logradouro</Text>
+        <TextInput
+          value={rua}
+          onChangeText={setRua}
+          placeholder="Rua/Avenida"
+          autoCapitalize="words"
+          style={styles.input}
+        />
+
+        <Text style={styles.label}>Número</Text>
+        <TextInput
+          value={numero}
+          onChangeText={setNumero}
+          placeholder="120"
+          autoCapitalize="none"
+          keyboardType="numeric"
+          style={styles.input}
+        />
+        </View>
+
+      <View style={styles.ComplBaiCidUf}>
+
+        <Text style={styles.label}>Complemento</Text>
+        <TextInput
+          value={complemento}
+          onChangeText={setComplemento}
+          placeholder="Apto/Casa"
+          autoCapitalize="none"
+          style={styles.input}
+        />
+
+        <Text style={styles.label}>Bairro</Text>
+        <TextInput
+          value={bairro} 
+          onChangeText={setBairro}
+          placeholder="Bairro"
+          autoCapitalize="words"
+          style={styles.input}
+        />
+
+        <Text style={styles.label}>Cidade</Text>
+        <TextInput
+          value={cidade}
+          onChangeText={setCidade}
+          placeholder="Cidade"
+          autoCapitalize="words"
+          style={styles.input}
+        />
+
+        <Text style={styles.label}>UF</Text>
+        <TextInput
+          value={uf}
+          onChangeText={setUf}
+          placeholder="SP"
+          autoCapitalize="characters"
+          style={styles.input}
+        />
+
+        </View>
+
+      <View style={styles.Senha}>
+        <Text style={styles.label}>Crie sua senha</Text>
         <TextInput
           value={senha}
           onChangeText={setSenha}
-          placeholder="Mínimo 6 caracteres"
+          placeholder="Mínimo 4 caracteres"
           secureTextEntry
           style={styles.input}
         />
+        </View>
+        </View>
+      </Card>
 
         {erro ? <Text style={styles.erro}>{erro}</Text> : null}
 
@@ -68,6 +191,7 @@ export default function Cadastrar({ onCadastrar, onVoltar }) {
           <Text style={styles.link}>Já tenho uma conta</Text>
         </Pressable>
       </View>
+      
     </KeyboardAvoidingView>
   );
 }
@@ -80,7 +204,7 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#ffffff',
     borderRadius: 24,
     padding: 24,
   },
