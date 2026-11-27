@@ -7,21 +7,139 @@ import {
   StyleSheet,
   ScrollView,
   useWindowDimensions,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 
-export default function Login({ onEntrar, onCadastrar }) {
+export default function Login({ onEntrar, onCadastrar, onBuscarCep }) {
   const [abaAtiva, setAbaAtiva] = useState('entrar');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [nome, setNome] = useState('');
+  const [erro, setErro] = useState('');
 
+  const [cpf, setCpf] = useState('');
+  const [whatsapp, setWhatsapp] = useState('');
+  const [cep, setCep] = useState('');
+  const [rua, setRua] = useState('');
+  const [numero, setNumero] = useState('');
+  const [complemento, setComplemento] = useState('');
+  const [bairro, setBairro] = useState('');
+  const [cidade, setCidade] = useState('');
+  const [uf, setUf] = useState('');
 
   const { width } = useWindowDimensions();
   const isDesktop = width >= 768;
 
+  function formatarCpf(texto) {
+    const numeros = texto.replace(/\D/g, '').slice(0, 11);
+    return numeros
+      .replace(/(\d{3})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+  }
+
+  function formatarWhatsapp(texto) {
+    const numeros = texto.replace(/\D/g, '').slice(0, 11);
+    return numeros
+      .replace(/^(\d{2})(\d)/g, '($1) $2')
+      .replace(/(\d{5})(\d)/, '$1-$2');
+  }
+
+  function formatarCep(texto) {
+    const numeros = texto.replace(/\D/g, '').slice(0, 8);
+    return numeros.replace(/^(\d{5})(\d)/, '$1-$2');
+  }
+
+  function trocarAba(novaAba) {
+    setErro('');
+    setAbaAtiva(novaAba);
+  }
+
+  async function handleBuscarCep() {
+    if (!onBuscarCep) return;
+    const cepLimpo = cep.replace(/\D/g, '');
+    const dados = await onBuscarCep(cepLimpo);
+    if (dados) {
+      setRua(dados.rua || '');
+      setBairro(dados.bairro || '');
+      setCidade(dados.cidade || '');
+      setUf((dados.uf || '').replace(/[^a-zA-Z]/g, '').toUpperCase());
+    }
+  }
+
+  function entrar() {
+    if (!email.trim() || !senha) {
+      setErro('Preencha e-mail e senha.');
+      return;
+    }
+    const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
+    if (!emailValido) {
+      setErro('Digite um e-mail válido (ex: nome@dominio.com).');
+      return;
+    }
+    setErro('');
+    if (onEntrar) {
+      const retorno = onEntrar(email, senha);
+      if (typeof retorno === 'string') setErro(retorno);
+    }
+  }
+
+  function cadastrar() {
+    if (
+      !nome.trim() ||
+      !email.trim() ||
+      !senha.trim() ||
+      !cpf.trim() ||
+      !whatsapp.trim() ||
+      !cep.trim() ||
+      !rua.trim() ||
+      !numero.trim() ||
+      !bairro.trim() ||
+      !cidade.trim() ||
+      !uf.trim()
+    ) {
+      setErro('Preencha todos os campos obrigatórios.');
+      return;
+    }
+    const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
+    if (!emailValido) {
+      setErro('Digite um e-mail válido (ex: nome@dominio.com).');
+      return;
+    }
+    if (senha.length < 6) {
+      setErro('A senha deve ter pelo menos 6 caracteres.');
+      return;
+    }
+    setErro('');
+    if (onCadastrar) {
+      const retorno = onCadastrar({
+        nome,
+        email,
+        senha,
+        cpf,
+        whatsapp,
+        cep,
+        rua,
+        numero,
+        complemento,
+        bairro,
+        cidade,
+        uf,
+      });
+      if (typeof retorno === 'string') setErro(retorno);
+    }
+  }
+
   return (
-    <View style={styles.page}>
-    
+    <KeyboardAvoidingView
+      style={styles.page}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <View style={styles.logoBox}>
@@ -53,12 +171,22 @@ export default function Login({ onEntrar, onCadastrar }) {
         )}
       </View>
 
-   
-      <ScrollView contentContainerStyle={styles.scrollContent}>
-        <View style={[styles.mainContainer, isDesktop && styles.mainContainerDesktop]}>
-          
-      
-          <View style={[styles.cardAzul, isDesktop && styles.cardAzulDesktop]}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View
+          style={[
+            styles.mainContainer,
+            isDesktop && styles.mainContainerDesktop,
+          ]}
+        >
+          <LinearGradient
+            colors={['#1A365D', '#1E4479', '#255394']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.cardAzulogin, isDesktop && styles.cardAzulDesktop]}
+          >
             <View style={styles.cardLogoBox}>
               <Text style={styles.cardLogoIcon}>✚</Text>
             </View>
@@ -68,49 +196,65 @@ export default function Login({ onEntrar, onCadastrar }) {
             </Text>
 
             <Text style={styles.cardAzulDesc}>
-              Controle seus horários e estoque de medicamentos, guarde suas receitas, acompanhe sua Carteirinha do SUS e agende consultas pelo CEP.
+              Controle seus horários e estoque de medicamentos, guarde suas
+              receitas, acompanhe sua Carteirinha do SUS e agende consultas pelo
+              CEP.
             </Text>
 
             <View style={styles.listaContainer}>
               <Text style={styles.itemLista}>
-                ✓  Controle inteligente de comprimidos restantes
+                ✓ Controle inteligente de comprimidos restantes
               </Text>
               <Text style={styles.itemLista}>
-                ✓  Carteira do SUS, alergias, vacinas e documentos
+                ✓ Carteira do SUS, alergias, vacinas e documentos
               </Text>
               <Text style={styles.itemLista}>
-                ✓  Busca de clínicas próximas pelo CEP
+                ✓ Busca de clínicas próximas pelo CEP
               </Text>
             </View>
-          </View>
+          </LinearGradient>
 
-      
-          <View style={[styles.cardBranco, isDesktop && styles.cardBrancoDesktop]}>
-         
+          <View
+            style={[styles.cardBranco, isDesktop && styles.cardBrancoDesktop]}
+          >
             <View style={styles.tabsContainer}>
               <TouchableOpacity
                 style={[styles.tab, abaAtiva === 'entrar' && styles.tabActive]}
-                onPress={() => setAbaAtiva('entrar')}
+                onPress={() => trocarAba('entrar')}
               >
-                <Text style={[styles.tabText, abaAtiva === 'entrar' && styles.tabTextActive]}>
+                <Text
+                  style={[
+                    styles.tabText,
+                    abaAtiva === 'entrar' && styles.tabTextActive,
+                  ]}
+                >
                   Entrar na Conta
                 </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.tab, abaAtiva === 'cadastrar' && styles.tabActive]}
-                onPress={() => setAbaAtiva('cadastrar')}
+                style={[
+                  styles.tab,
+                  abaAtiva === 'cadastrar' && styles.tabActive,
+                ]}
+                onPress={() => trocarAba('cadastrar')}
               >
-                <Text style={[styles.tabText, abaAtiva === 'cadastrar' && styles.tabTextActive]}>
+                <Text
+                  style={[
+                    styles.tabText,
+                    abaAtiva === 'cadastrar' && styles.tabTextActive,
+                  ]}
+                >
                   Criar Nova Conta
                 </Text>
               </TouchableOpacity>
             </View>
 
-         
             <View style={styles.formBox}>
               <Text style={styles.formTitle}>
-                {abaAtiva === 'entrar' ? 'Acesso do Paciente' : 'Cadastro de Paciente'}
+                {abaAtiva === 'entrar'
+                  ? 'Acesso do Paciente'
+                  : 'Cadastro de Paciente'}
               </Text>
               <Text style={styles.formSubtitle}>
                 {abaAtiva === 'entrar'
@@ -118,59 +262,228 @@ export default function Login({ onEntrar, onCadastrar }) {
                   : 'Preencha seus dados para começar a organizar sua saúde.'}
               </Text>
 
-              {abaAtiva === 'cadastrar' && (
+              {abaAtiva === 'entrar' ? (
                 <>
-                  <Text style={styles.label}>Nome Completo</Text>
+                  <Text style={styles.label}>E-mail *</Text>
                   <TextInput
+                    value={email}
+                    onChangeText={setEmail}
+                    placeholder="nome@clinica.com"
+                    autoCapitalize="none"
+                    keyboardType="email-address"
                     style={styles.input}
-                    placeholder="Ex.: João da Silva"
-                    placeholderTextColor="#94A3B8"
-                    value={nome}
-                    onChangeText={setNome}
                   />
+
+                  <Text style={styles.label}>Senha *</Text>
+                  <TextInput
+                    value={senha}
+                    onChangeText={setSenha}
+                    placeholder="Digite sua senha"
+                    secureTextEntry
+                    style={styles.input}
+                  />
+
+                  {erro ? <Text style={styles.erro}>{erro}</Text> : null}
+
+                  <TouchableOpacity style={styles.submitBtn} onPress={entrar}>
+                    <Text style={styles.submitBtnText}>Entrar no Portal</Text>
+                  </TouchableOpacity>
+                </>
+              ) : (
+                <>
+                  <View style={styles.cadCima}>
+                    <View style={styles.NomeEmail}>
+                      <View style={styles.campo}>
+                        <Text style={styles.label}>Nome *</Text>
+                        <TextInput
+                          value={nome}
+                          onChangeText={setNome}
+                          placeholder="Seu nome"
+                          style={styles.input}
+                        />
+                      </View>
+
+                      <View style={styles.campo}>
+                        <Text style={styles.label}>E-mail *</Text>
+                        <TextInput
+                          value={email}
+                          onChangeText={setEmail}
+                          placeholder="nome@clinica.com"
+                          autoCapitalize="none"
+                          keyboardType="email-address"
+                          style={styles.input}
+                        />
+                      </View>
+                    </View>
+
+                    <View style={styles.CpfWhatsapp}>
+                      <View style={styles.campo}>
+                        <Text style={styles.label}>CPF *</Text>
+                        <TextInput
+                          value={cpf}
+                          onChangeText={(texto) => setCpf(formatarCpf(texto))}
+                          placeholder="000.000.000-00"
+                          autoCapitalize="none"
+                          keyboardType="numeric"
+                          maxLength={14}
+                          style={styles.input}
+                        />
+                      </View>
+
+                      <View style={styles.campo}>
+                        <Text style={styles.label}>WhatsApp *</Text>
+                        <TextInput
+                          value={whatsapp}
+                          onChangeText={(texto) =>
+                            setWhatsapp(formatarWhatsapp(texto))
+                          }
+                          placeholder="(00) 00000-0000"
+                          autoCapitalize="none"
+                          keyboardType="phone-pad"
+                          maxLength={15}
+                          style={styles.input}
+                        />
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={styles.Endereco}>
+                    <Text style={styles.Titulo}>Endereço pelo CEP</Text>
+
+                    <View style={styles.Cep}>
+                      <View style={styles.campoCep}>
+                        <Text style={styles.label}>CEP *</Text>
+                        <TextInput
+                          value={cep}
+                          onChangeText={(texto) => setCep(formatarCep(texto))}
+                          placeholder="00000-000"
+                          autoCapitalize="none"
+                          keyboardType="numeric"
+                          maxLength={9}
+                          style={styles.input}
+                        />
+                      </View>
+
+                      <Pressable
+                        style={styles.botaoCep}
+                        onPress={handleBuscarCep}
+                      >
+                        <Text style={styles.botaoCepTexto}>Buscar</Text>
+                      </Pressable>
+
+                      <Text style={styles.Buscar}>
+                        Digite os 8 dígitos do CEP para preencher
+                      </Text>
+                    </View>
+
+                    <View style={styles.EnderecoInputs}>
+                      <View style={styles.RuaNumero}>
+                        <View style={styles.campo}>
+                          <Text style={styles.label}>Rua/Logradouro *</Text>
+                          <TextInput
+                            value={rua}
+                            onChangeText={setRua}
+                            placeholder="Rua/Avenida"
+                            autoCapitalize="words"
+                            style={styles.input}
+                          />
+                        </View>
+
+                        <View style={styles.campoPequeno}>
+                          <Text style={styles.label}>Número *</Text>
+                          <TextInput
+                            value={numero}
+                            onChangeText={(texto) =>
+                              setNumero(texto.replace(/\D/g, ''))
+                            }
+                            placeholder="120"
+                            autoCapitalize="none"
+                            keyboardType="numeric"
+                            style={styles.input}
+                          />
+                        </View>
+                      </View>
+
+                      <View style={styles.ComplBaiCidUf}>
+                        <View style={styles.campo}>
+                          <Text style={styles.label}>Complemento</Text>
+                          <TextInput
+                            value={complemento}
+                            onChangeText={setComplemento}
+                            placeholder="Apto/Casa"
+                            autoCapitalize="none"
+                            style={styles.input}
+                          />
+                        </View>
+
+                        <View style={styles.campo}>
+                          <Text style={styles.label}>Bairro *</Text>
+                          <TextInput
+                            value={bairro}
+                            onChangeText={setBairro}
+                            placeholder="Bairro"
+                            autoCapitalize="words"
+                            style={styles.input}
+                          />
+                        </View>
+                      </View>
+
+                      <View style={styles.ComplBaiCidUf}>
+                        <View style={styles.campo}>
+                          <Text style={styles.label}>Cidade *</Text>
+                          <TextInput
+                            value={cidade}
+                            onChangeText={setCidade}
+                            placeholder="Cidade"
+                            autoCapitalize="words"
+                            style={styles.input}
+                          />
+                        </View>
+
+                        <View style={styles.campoPequeno}>
+                          <Text style={styles.label}>UF *</Text>
+                          <TextInput
+                            value={uf}
+                            onChangeText={(texto) =>
+                              setUf(
+                                texto.replace(/[^a-zA-Z]/g, '').toUpperCase()
+                              )
+                            }
+                            placeholder="SP"
+                            autoCapitalize="characters"
+                            maxLength={2}
+                            style={styles.input}
+                          />
+                        </View>
+                      </View>
+                    </View>
+                  </View>
+
+                  <View style={styles.Senha}>
+                    <Text style={styles.label}>Crie sua senha *</Text>
+                    <TextInput
+                      value={senha}
+                      onChangeText={setSenha}
+                      placeholder="Mínimo 6 caracteres"
+                      secureTextEntry
+                      style={styles.input}
+                    />
+                  </View>
+
+                  {erro ? <Text style={styles.erro}>{erro}</Text> : null}
+
+                  <Pressable style={styles.submitBtn} onPress={cadastrar}>
+                    <Text style={styles.submitBtnText}>Finalizar Cadastro</Text>
+                  </Pressable>
+
+                
                 </>
               )}
-
-              <Text style={styles.label}>E-mail ou CPF</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Ex.: joao@email.com ou 000.000.000-00"
-                placeholderTextColor="#94A3B8"
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-              />
-
-              <Text style={styles.label}>Senha</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Digite sua senha"
-                placeholderTextColor="#94A3B8"
-                value={senha}
-                onChangeText={setSenha}
-                secureTextEntry
-              />
-
-        
-
-              <TouchableOpacity
-                style={styles.submitBtn}
-                onPress={() =>
-                  abaAtiva === 'entrar'
-                    ? onEntrar && onEntrar(email, senha)
-                    : onCadastrar && onCadastrar(nome, email, senha)
-                }
-              >
-                <Text style={styles.submitBtnText}>
-                  {abaAtiva === 'entrar' ? 'Entrar no Portal' : 'Finalizar Cadastro'}
-                </Text>
-              </TouchableOpacity>
             </View>
           </View>
-
         </View>
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -179,7 +492,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F1F5F9',
   },
- 
   header: {
     backgroundColor: '#1B3B6F',
     paddingVertical: 14,
@@ -242,8 +554,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: 'bold',
   },
-
-
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
@@ -251,25 +561,25 @@ const styles = StyleSheet.create({
   },
   mainContainer: {
     width: '100%',
-    maxWidth: 1050,
+    maxWidth: 1080,
     alignSelf: 'center',
     flexDirection: 'column',
     gap: 24,
   },
   mainContainerDesktop: {
     flexDirection: 'row',
-    alignItems: 'stretch',
+    alignItems: 'flex-start',
   },
-
-  
-  cardAzul: {
-    backgroundColor: '#1E467A',
+  cardAzulogin: {
     borderRadius: 16,
-    padding: 32,
+    padding: 28,
     justifyContent: 'center',
   },
   cardAzulDesktop: {
-    flex: 1,
+    flex: 0.85,
+    maxWidth: 420,
+    paddingVertical: 36,
+    paddingHorizontal: 32,
   },
   cardLogoBox: {
     width: 48,
@@ -306,8 +616,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
   },
-
-
   cardBranco: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
@@ -316,7 +624,7 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   cardBrancoDesktop: {
-    flex: 1.2,
+    flex: 1.35,
   },
   tabsContainer: {
     flexDirection: 'row',
@@ -364,6 +672,69 @@ const styles = StyleSheet.create({
     color: '#64748B',
     marginBottom: 20,
   },
+  cadCima: {
+    marginBottom: 8,
+  },
+  NomeEmail: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  CpfWhatsapp: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  campo: {
+    flex: 1,
+  },
+  campoPequeno: {
+    width: 90,
+  },
+  campoCep: {
+    width: 140,
+  },
+  Endereco: {
+    marginTop: 8,
+    marginBottom: 16,
+    padding: 16,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  Titulo: {
+    color: '#1E467A',
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  Cep: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  Buscar: {
+    color: '#64748B',
+    fontSize: 12,
+    marginBottom: 28,
+  },
+  EnderecoInputs: {
+    marginTop: 6,
+  },
+  RuaNumero: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  ComplBaiCidUf: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  Senha: {
+    marginTop: 1,
+    paddingTop: 1,
+  },
   label: {
     fontSize: 13,
     fontWeight: 'bold',
@@ -371,25 +742,60 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   input: {
+    height: 46,
     borderWidth: 1,
     borderColor: '#CBD5E1',
     borderRadius: 8,
-    padding: 12,
+    paddingHorizontal: 12,
     fontSize: 14,
     color: '#0F172A',
-    marginBottom: 16,
+    marginBottom: 14,
     backgroundColor: '#FFFFFF',
   },
-  submitBtn: {
-    backgroundColor: '#1E467A',
+  erro: {
+    color: '#DC2626',
+    fontSize: 13,
+    fontWeight: '600',
+    marginBottom: 12,
+  },
+submitBtn: {
+    backgroundColor: '#2f855a',
     paddingVertical: 14,
     borderRadius: 8,
     alignItems: 'center',
     marginTop: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 5,
   },
   submitBtnText: {
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: 'bold',
+  },
+  botaoCep: {
+    height: 46,
+    paddingHorizontal: 18,
+    marginBottom: 14,
+    borderRadius: 8,
+    backgroundColor: '#1E467A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  botaoCepTexto: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  linkBotao: {
+    marginTop: 16,
+  },
+  link: {
+    textAlign: 'center',
+    color: '#1E467A',
+    fontWeight: 'bold',
+    fontSize: 14,
   },
 });

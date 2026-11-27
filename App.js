@@ -1,7 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import Login from './components/Login';
-import Cadastrar from './components/Cadastrar';
 import PaginaInicial from './components/PaginaInicial';
 
 const USUARIO_TESTE = {
@@ -69,7 +68,7 @@ export default function App() {
     return (
       <>
         <StatusBar style="dark" />
-        <Cadastrar onCadastrar={cadastrar} onVoltar={() => setTela('login')} />
+        <cadastrar onCadastrar={cadastrar} onVoltar={() => setTela('login')} />
       </>
     );
   }
